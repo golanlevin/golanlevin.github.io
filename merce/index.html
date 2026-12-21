@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merce's Isosurface</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: rgb(198,199,200); }
+  #stage { position: fixed; inset: 0; }
+  #stage.letterbox { background: #111; }
+  #c { position: absolute; display: block; touch-action: none; }
+  body.idle, body.idle * { cursor: none; }
+
+  /* --ui scales the button and the info panel with the window: 1 at 1280x720 and above,
+     shrinking proportionally below that, down to 0.5. It is set by js/main.js. */
+  #help-button {
+    position: fixed; right: calc(14px * var(--ui, 1)); bottom: calc(14px * var(--ui, 1));
+    transform: scale(var(--ui, 1)); transform-origin: right bottom;
+    width: 26px; height: 26px; padding: 0;
+    font: 13px/1 -apple-system, system-ui, sans-serif; color: #333;
+    background: rgba(255,255,255,.55); border: 1px solid rgba(0,0,0,.15);
+    border-radius: 50%; cursor: pointer;
+    transition: opacity .6s; opacity: .85;
+  }
+  #help-button:hover { background: rgba(255,255,255,.85); }
+  body.idle #help-button { opacity: 0; pointer-events: none; }
+
+  #help {
+    position: fixed; right: calc(14px * var(--ui, 1)); bottom: calc(48px * var(--ui, 1));
+    transform: scale(var(--ui, 1)); transform-origin: right bottom;
+    font: 12px/1.55 -apple-system, system-ui, sans-serif; color: #222;
+    background: rgba(255,255,255,.9); border-radius: 10px; padding: 12px 16px; width: 23.5em;
+    box-shadow: 0 1px 6px rgba(0,0,0,.12);
+    opacity: 0; visibility: hidden; transition: opacity .6s, visibility 0s .6s;
+  }
+  #help.open { opacity: 1; visibility: visible; transition: opacity .3s; }
+  #help .title { white-space: nowrap; }
+  #help kbd { font: 11px Menlo, monospace; background: #e8e8e8; border-radius: 3px; padding: 0 5px; }
+  #help table { border-collapse: collapse; margin-top: 6px; }
+  #help td { padding: 1px 10px 1px 0; vertical-align: top; }
+  /* Inside another page's frame (e.g. frame.html) the layout keys have no effect. */
+  body.embedded #help tr.layout { color: #aaa; }
+  body.embedded #help tr.layout kbd { color: #aaa; background: #f0f0f0; }
+  #help p { margin: 8px 0 0; color: #555; font-size: 11px; }
+
+  #msg {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    font: 13px/1.6 -apple-system, system-ui, sans-serif; color: #222;
+    background: rgba(255,255,255,.9); border-radius: 4px; padding: 16px 22px; max-width: 30em;
+  }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+
+<button id="help-button" title="About (h)" aria-label="About">?</button>
+
+<div id="help">
+  <div class="title"><strong>Merce's Isosurface</strong> &middot; Golan Levin, 2009/2026</div>
+  <table>
+    <tr><td><kbd>space</kbd></td><td>pause for 10 seconds</td></tr>
+    <tr class="layout"><td><kbd>1</kbd></td><td>16:9 frame</td></tr>
+    <tr class="layout"><td><kbd>2</kbd></td><td>fill the browser window</td></tr>
+    <tr><td><kbd>f</kbd></td><td>toggle full screen</td></tr>
+    <tr><td>drag</td><td>spin the form</td></tr>
+  </table>
+  <p>Motion capture: Cunningham Foundation and OpenEnded Group. Mocap parsing after Lucas Walter (bioviewer);
+  metaballs after Andreas J&ouml;nsson (AngelCode); file conversion by Moshe Mahler, CMU.
+  Commissioned by the Boston Cyberarts Festival with support from the LEF Foundation.</p>
+</div>
+<div id="msg" hidden></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
