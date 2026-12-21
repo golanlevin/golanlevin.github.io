@@ -16,6 +16,7 @@ A website by Golan Levin<br />
 * [Meshy](meshy/index.html) (1998, 2024)
 * [Obzok](obzok/index.html) (2001, 2026)
 * [Dendron](dendron/index.html) (2001, 2025)
+* [Merce's Isosurface](merce/index.html) (2009, 2026)
 * [Interpolation in Computer Art: A Pedagogical Sketchbook](https://github.com/golanlevin/interpolation_sketchbook/blob/main/README.md) (2017, 2021)
 
 
