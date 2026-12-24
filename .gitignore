@@ -17,3 +17,4 @@ node_modules/
 .mypy_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+changes.md
