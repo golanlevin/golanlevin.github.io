@@ -44,6 +44,23 @@ const inkDefs = [
 
 const initValueFSA = [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1];
 
+// Design loaded at startup: the marquee shown in images/pip_starter.png.
+// Each entry is an ink name, matching the icon filenames in inkDefs.
+const starterDesign = [
+  "wdd buu bdd wuu wdd buu bdd wuu wdd buu bdd wuu wdd",
+  "wuu wc  wc  wc  wc  wc  wc  wc  wc  wc  wc  wc  buu",
+  "bdd wc  wc  wc  wc  wc  wc  wc  wc  wc  wc  wc  bdd",
+  "buu wc  wc  wc  wc  wc  wc  wc  wc  wc  wc  wc  wuu",
+  "wdd wuu bdd buu wdd wuu bdd buu wdd wuu bdd buu wdd",
+].map((row) => row.split(/\s+/));
+
+// Help balloon shown at startup, until the first click.
+// \uFE0E asks for the plain-text arrow rather than an emoji.
+const HELP_TEXT = "Press \u2196\uFE0E to enter Play mode, or draw\nwith one of the interactive inks below.";
+const HELP_BOX = { x: 106, y: 74, w: 262, h: 58 };
+const HELP_BOB_PIXELS = 3; // distance above and below the resting position
+const HELP_BOB_MILLIS = 3000; // duration of one full up-and-down cycle
+
 // editorMatrix stores the ink painted in each cell.
 // runtimeMatrix stores the current black/white state during play mode.
 let toolImages = [];
@@ -64,6 +81,8 @@ let isPointerDown = false;
 let lastWorkX = 0;
 let lastWorkY = 0;
 let assetsReady = false;
+let showHelp = true;
+let helpTextImage;
 
 async function setup() {
   const canvas = createCanvas(CANVAS_W, CANVAS_H);
@@ -72,7 +91,9 @@ async function setup() {
   noSmooth();
   noLoop();
   await loadAssets();
+  helpTextImage = renderHelpText();
   initializeMatrices();
+  loadStarterDesign();
   initializeButtons();
   rebuildSharedInputs();
   resetRuntimeFromEditor();
@@ -100,6 +121,9 @@ function draw() {
   drawButtons();
   drawSelectionIcon();
   drawWorkArea();
+  if (showHelp) {
+    drawHelpBalloon();
+  }
   updateCursor();
 }
 
@@ -107,6 +131,17 @@ function initializeMatrices() {
   editorMatrix = Array.from({ length: GRID_W }, () => Array(GRID_H).fill(0));
   runtimeMatrix = Array.from({ length: GRID_W }, () => Array(GRID_H).fill(0));
   sharedInputMatrix = Array.from({ length: GRID_W }, () => Array(GRID_H).fill(null));
+}
+
+function loadStarterDesign() {
+  // Center the starter design in the work area.
+  const left = floor((GRID_W - starterDesign[0].length) / 2);
+  const top = floor((GRID_H - starterDesign.length) / 2);
+  starterDesign.forEach((row, y) => {
+    row.forEach((name, x) => {
+      editorMatrix[left + x][top + y] = inkDefs.findIndex((ink) => ink.file === `${name}.gif`);
+    });
+  });
 }
 
 function initializeButtons() {
@@ -235,8 +270,60 @@ function drawWorkArea() {
   pop();
 }
 
+function helpBalloonY() {
+  // Bob gently, to hint that this is a live app and not a picture.
+  return HELP_BOX.y + HELP_BOB_PIXELS * sin((TWO_PI * millis()) / HELP_BOB_MILLIS);
+}
+
+function renderHelpText() {
+  // Browsers snap text baselines to whole pixels, which makes slowly moving
+  // text jitter. An image of the text can move by fractions of a pixel.
+  // It is rendered at double resolution to stay crisp when resampled.
+  const g = createGraphics(HELP_BOX.w, HELP_BOX.h);
+  g.pixelDensity(2);
+  g.noStroke();
+  g.fill(0);
+  g.textFont("sans-serif");
+  g.textSize(14);
+  g.textLeading(20);
+  g.textAlign(LEFT, TOP);
+  g.text(HELP_TEXT, 14, 11);
+  return g;
+}
+
+function drawHelpBalloon() {
+  // Only the body bobs; the tip of the tail stays on the arrow tool.
+  const { x, w, h } = HELP_BOX;
+  const y = helpBalloonY();
+  push();
+  fill(255, 255, 204);
+  stroke(0);
+  strokeWeight(1.5);
+  rect(x, y, w, h, 8);
+
+  // The tail passes below the pencil button to point at the arrow tool.
+  // Its base overlaps the box's left edge to hide the outline there.
+  noStroke();
+  triangle(x + 2, y + 12, x + 2, y + 28, 30, 67);
+  stroke(0);
+  line(x, y + 12, 30, 67);
+  line(x, y + 28, 30, 67);
+
+  // Override noSmooth() for this image only; pop() restores it.
+  drawingContext.imageSmoothingEnabled = true;
+  image(helpTextImage, x, y, w, h);
+  pop();
+}
+
+function isOverHelpBalloon(x, y) {
+  const top = helpBalloonY();
+  return showHelp &&
+    x >= HELP_BOX.x && x < HELP_BOX.x + HELP_BOX.w &&
+    y >= top && y < top + HELP_BOX.h;
+}
+
 function updateCursor() {
-  if (!screenToCell(mouseX, mouseY)) {
+  if (isOverHelpBalloon(mouseX, mouseY) || !screenToCell(mouseX, mouseY)) {
     cursor(ARROW);
     return;
   }
@@ -244,6 +331,14 @@ function updateCursor() {
 }
 
 function mousePressed() {
+  // Any click dismisses the help balloon. A click on the balloon itself
+  // stops here, so it doesn't also paint the cells underneath.
+  const clickedHelp = isOverHelpBalloon(mouseX, mouseY);
+  showHelp = false;
+  if (clickedHelp) {
+    return false;
+  }
+
   // The old Java canvas sent both mouseDownEvent and mouseButtonIsDown
   // on press; keep that behavior so drawing and play interactions match.
   const button = buttonAt(mouseX, mouseY);
